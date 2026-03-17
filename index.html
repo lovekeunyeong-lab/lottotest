@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="로또 번호 추천기 - 한 번에 5게임 행운의 번호를 뽑아보세요!" />
+  <title>🍀 로또 번호 추천기 - 5게임</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(160deg, #0a0a1a, #12122e, #0d0d20);
+      color: #fff;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    /* ── 배경 효과 ── */
+    .bg-glow {
+      position: fixed; border-radius: 50%; filter: blur(100px);
+      opacity: 0.1; pointer-events: none; z-index: 0;
+    }
+    .bg-glow.g1 { width: 500px; height: 500px; background: #fbc531; top: -150px; left: -100px; }
+    .bg-glow.g2 { width: 400px; height: 400px; background: #3498db; bottom: -100px; right: -80px; }
+    .bg-glow.g3 { width: 350px; height: 350px; background: #e74c3c; top: 40%; left: 60%; }
+
+    .particles {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    }
+    .particles span {
+      position: absolute; border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+      10%  { opacity: 1; }
+      100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+    }
+
+    /* ── 레이아웃 ── */
+    .container {
+      position: relative; z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: center;
+      padding-top: 36px;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      background: linear-gradient(90deg, #fbc531, #f7971e, #ffd200, #fbc531);
+      background-size: 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 4s ease-in-out infinite;
+    }
+    @keyframes shimmer { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+
+    .subtitle {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 36px;
+      font-weight: 300;
+    }
+
+    /* ── 버튼 ── */
+    .btn-area { margin-bottom: 32px; }
+
+    .btn {
+      display: inline-block;
+      padding: 16px 52px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      box-shadow: 0 4px 24px rgba(102,126,234,0.4);
+      transition: transform 0.25s, box-shadow 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 36px rgba(102,126,234,0.6);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+      transform: translateX(-100%);
+      transition: transform 0.55s;
+    }
+    .btn:hover::after { transform: translateX(100%); }
+
+    /* ── 게임 카드 ── */
+    .games-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .game-card {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      animation: slideIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .game-card:hover {
+      border-color: rgba(255,255,255,0.15);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .game-label {
+      flex-shrink: 0;
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      box-shadow: 0 2px 10px rgba(102,126,234,0.3);
+    }
+
+    .game-balls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+
+    /* ── 공 ── */
+    .ball {
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      position: relative;
+      animation: popBall 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.3),
+                  inset 0 -2px 5px rgba(0,0,0,0.2),
+                  inset 0 2px 5px rgba(255,255,255,0.15);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+    .ball::after {
+      content: '';
+      position: absolute;
+      width: 16px; height: 7px;
+      background: rgba(255,255,255,0.35);
+      border-radius: 50%;
+      top: 8px; left: 50%;
+      transform: translateX(-50%);
+    }
+
+    @keyframes popBall {
+      0%   { transform: scale(0) rotate(-90deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* 번호대별 색상 */
+    .ball.c1  { background: linear-gradient(135deg, #fbc531, #e1b12c); }
+    .ball.c10 { background: linear-gradient(135deg, #3498db, #2980b9); }
+    .ball.c20 { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+    .ball.c30 { background: linear-gradient(135deg, #8e44ad, #6c3483); }
+    .ball.c40 { background: linear-gradient(135deg, #27ae60, #1e8449); }
+
+    .plus {
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.3);
+      font-weight: 600;
+      animation: popBall 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    /* ── 통계 영역 ── */
+    .stats-panel {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 24px;
+      text-align: left;
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    .stats-title {
+      font-size: 0.9rem;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .stat-item {
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #667eea, #c78dff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.4);
+      margin-top: 4px;
+    }
+
+    /* ── 번호 분포 바 ── */
+    .dist-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .dist-label {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      width: 52px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .dist-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .dist-bar {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.6s ease;
+    }
+    .dist-count {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.4);
+      width: 24px;
+      flex-shrink: 0;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.18);
+      font-weight: 300;
+      padding-bottom: 20px;
+    }
+
+    /* 플레이스홀더 */
+    .placeholder {
+      color: rgba(255,255,255,0.2);
+      font-size: 1rem;
+      padding: 60px 0;
+    }
+
+    @media (max-width: 560px) {
+      h1 { font-size: 1.9rem; }
+      .ball { width: 40px; height: 40px; font-size: 0.95rem; }
+      .game-card { padding: 14px 12px; gap: 10px; }
+      .game-label { width: 36px; height: 36px; font-size: 0.85rem; border-radius: 10px; }
+      .game-balls { gap: 5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 배경 -->
+  <div class="bg-glow g1"></div>
+  <div class="bg-glow g2"></div>
+  <div class="bg-glow g3"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="container">
+    <h1>🍀 로또 번호 추천기</h1>
+    <p class="subtitle">한 번에 5게임! 행운의 번호를 뽑아보세요 🎰</p>
+
+    <div class="btn-area">
+      <button class="btn" id="btnGenerate" onclick="generate()">🎰 5게임 번호 뽑기</button>
+    </div>
+
+    <!-- 게임 카드 영역 -->
+    <div class="games-container" id="gamesContainer">
+      <p class="placeholder">버튼을 눌러 번호를 뽑아보세요</p>
+    </div>
+
+    <!-- 통계 -->
+    <div class="stats-panel" id="statsPanel">
+      <div class="stats-title">📊 이번 추천 통계</div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div style="margin-top:18px;" id="distBars"></div>
+    </div>
+
+    <p class="footer">※ 본 번호는 무작위 생성이며, 당첨을 보장하지 않습니다.</p>
+  </div>
+
+  <script>
+    // ── 파티클 생성 ──
+    (function() {
+      const c = document.getElementById('particles');
+      for (let i = 0; i < 20; i++) {
+        const s = document.createElement('span');
+        const size = Math.random() * 5 + 2;
+        s.style.width = size + 'px';
+        s.style.height = size + 'px';
+        s.style.left = Math.random() * 100 + '%';
+        s.style.animationDuration = (Math.random() * 14 + 8) + 's';
+        s.style.animationDelay = (Math.random() * 10) + 's';
+        c.appendChild(s);
+      }
+    })();
+
+    // 번호대 색상 클래스
+    function colorClass(n) {
+      if (n <= 10) return 'c1';
+      if (n <= 20) return 'c10';
+      if (n <= 30) return 'c20';
+      if (n <= 40) return 'c30';
+      return 'c40';
+    }
+
+    // 번호대 색상 (바 그래프용)
+    function colorHex(range) {
+      const map = { '1~10': '#fbc531', '11~20': '#3498db', '21~30': '#e74c3c', '31~40': '#8e44ad', '41~45': '#27ae60' };
+      return map[range] || '#888';
+    }
+
+    // 로또 1게임 생성 (본번호 6 + 보너스 1)
+    function generateOneGame() {
+      const pool = Array.from({ length: 45 }, (_, i) => i + 1);
+      const picked = [];
+      for (let i = 0; i < 7; i++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        picked.push(pool.splice(idx, 1)[0]);
+      }
+      return {
+        main: picked.slice(0, 6).sort((a, b) => a - b),
+        bonus: picked[6]
+      };
+    }
+
+    // 5게임 생성
+    function generate() {
+      const container = document.getElementById('gamesContainer');
+      container.innerHTML = '';
+
+      const games = [];
+
+      for (let g = 0; g < 5; g++) {
+        const game = generateOneGame();
+        games.push(game);
+
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        card.style.animationDelay = (g * 0.1) + 's';
+
+        // 게임 라벨
+        const label = document.createElement('div');
+        label.className = 'game-label';
+        label.textContent = String.fromCharCode(65 + g); // A, B, C, D, E
+        card.appendChild(label);
+
+        // 공 영역
+        const ballsDiv = document.createElement('div');
+        ballsDiv.className = 'game-balls';
+
+        game.main.forEach((num, i) => {
+          const ball = document.createElement('div');
+          ball.className = 'ball ' + colorClass(num);
+          ball.textContent = num;
+          ball.style.animationDelay = (g * 0.1 + i * 0.06) + 's';
+          ballsDiv.appendChild(ball);
+        });
+
+        // + 기호
+        const plus = document.createElement('span');
+        plus.className = 'plus';
+        plus.textContent = '+';
+        plus.style.animationDelay = (g * 0.1 + 0.36) + 's';
+        ballsDiv.appendChild(plus);
+
+        // 보너스 공
+        const bonus = document.createElement('div');
+        bonus.className = 'ball ' + colorClass(game.bonus);
+        bonus.textContent = game.bonus;
+        bonus.style.animationDelay = (g * 0.1 + 0.42) + 's';
+        bonus.style.opacity = '0.75';
+        bonus.style.transform = 'scale(0.9)';
+        ballsDiv.appendChild(bonus);
+
+        card.appendChild(ballsDiv);
+        container.appendChild(card);
+      }
+
+      showStats(games);
+    }
+
+    // 통계 표시
+    function showStats(games) {
+      const panel = document.getElementById('statsPanel');
+      panel.style.display = 'block';
+
+      // 모든 본번호 수집
+      const allNums = games.flatMap(g => g.main);
+      const uniqueNums = [...new Set(allNums)];
+
+      // 홀짝 비율
+      const odd = allNums.filter(n => n % 2 !== 0).length;
+      const even = allNums.length - odd;
+
+      // 번호 합계 평균
+      const sums = games.map(g => g.main.reduce((a, b) => a + b, 0));
+      const avgSum = Math.round(sums.reduce((a, b) => a + b, 0) / sums.length);
+
+      // 통계 카드
+      const grid = document.getElementById('statsGrid');
+      grid.innerHTML = `
+        <div class="stat-item">
+          <div class="stat-value">${uniqueNums.length}</div>
+          <div class="stat-label">고유 번호 수</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">${odd} : ${even}</div>
+          <div class="stat-label">홀수 : 짝수</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">${avgSum}</div>
+          <div class="stat-label">평균 합계</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">${Math.min(...allNums)} - ${Math.max(...allNums)}</div>
+          <div class="stat-label">번호 범위</div>
+        </div>
+      `;
+
+      // 번호대별 분포 바
+      const ranges = [
+        { label: '1~10',  min: 1,  max: 10 },
+        { label: '11~20', min: 11, max: 20 },
+        { label: '21~30', min: 21, max: 30 },
+        { label: '31~40', min: 31, max: 40 },
+        { label: '41~45', min: 41, max: 45 },
+      ];
+
+      const maxCount = Math.max(...ranges.map(r => allNums.filter(n => n >= r.min && n <= r.max).length), 1);
+
+      const distBars = document.getElementById('distBars');
+      distBars.innerHTML = '';
+
+      ranges.forEach(r => {
+        const count = allNums.filter(n => n >= r.min && n <= r.max).length;
+        const pct = (count / maxCount) * 100;
+
+        const row = document.createElement('div');
+        row.className = 'dist-row';
+        row.innerHTML = `
+          <span class="dist-label">${r.label}</span>
+          <div class="dist-bar-bg">
+            <div class="dist-bar" style="width:0%;background:${colorHex(r.label)};"></div>
+          </div>
+          <span class="dist-count">${count}개</span>
+        `;
+        distBars.appendChild(row);
+
+        // 애니메이션을 위해 약간의 딜레이
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            row.querySelector('.dist-bar').style.width = pct + '%';
+          });
+        });
+      });
+    }
+  </script>
+</body>
+</html>
